@@ -591,7 +591,7 @@ TOOLTIP = ('Sketch the curves where two bodies meet - exactly, as editable 3D sp
            'Several contours can be picked or all created, one sketch each.')
 
 
-def install(app, ui, created_handler_factory):
+def _install_native(app, ui, created_handler_factory):
     old = ui.commandDefinitions.itemById(CMD_ID)
     if old:
         old.deleteMe()
@@ -602,12 +602,15 @@ def install(app, ui, created_handler_factory):
     for pid in PANELS:
         panel = ui.allToolbarPanels.itemById(pid)
         if panel:
+            old_ctrl = panel.controls.itemById(CMD_ID)
+            if old_ctrl:
+                old_ctrl.deleteMe()
             panel.controls.addCommand(cd)
             placed.append(pid)
     return ', '.join(placed)
 
 
-def uninstall(ui):
+def _uninstall_native(ui):
     cd = ui.commandDefinitions.itemById(CMD_ID)
     if cd:
         cd.deleteMe()
@@ -837,3 +840,21 @@ DEV_COMMANDS = {
     'capture': dev_capture,
     'start_addin': dev_start_addin,
 }
+
+# --- PSD toolbar tab (psd_tab.py, shared by the suite) ----------------------------------- #
+
+PSD_ENTRIES = [(CMD_ID, 'surface')]
+
+
+def install(*args):
+    res = _install_native(*args)
+    import psd_tab
+    psd_tab.adopt(args[1], PSD_ENTRIES)
+    return res
+
+
+def uninstall(ui):
+    import psd_tab
+    for cid, _g in PSD_ENTRIES:
+        psd_tab.unplace(ui, cid)
+    _uninstall_native(ui)
